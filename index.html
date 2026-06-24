@@ -437,9 +437,9 @@
     transition: all 0.15s;
   }
   .check:hover { border-color: var(--success); }
-  input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
-  input[type="checkbox"]:checked + .check { background: var(--success); border-color: var(--success); }
-  input[type="checkbox"]:checked + .check::after {
+  input[type="checkbox"].meal-cb { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+  input[type="checkbox"].meal-cb:checked + .check { background: var(--success); border-color: var(--success); }
+  input[type="checkbox"].meal-cb:checked + .check::after {
     content: ""; position: absolute; left: 6px; top: 2px;
     width: 6px; height: 11px; border: solid white;
     border-width: 0 2px 2px 0; transform: rotate(45deg);
@@ -2995,7 +2995,7 @@ function renderMealRow(m, checkedIds, skippedData) {
   return `<div class="meal-row${checked ? ' checked' : ''}${isPartial ? ' partial' : ''}${m.isLazy ? ' lazy-meal' : ''}" data-meal-id="${m.id}">
     <div class="meal-header">
       <label class="check-wrap">
-        <input type="checkbox" ${checked ? 'checked' : ''} data-meal-id="${m.id}">
+        <input type="checkbox" class="meal-cb" ${checked ? 'checked' : ''} data-meal-id="${m.id}">
         <span class="check${isPartial && !checked ? ' partial-check' : ''}"></span>
       </label>
       <div class="meal-info">
@@ -3411,7 +3411,8 @@ document.getElementById('addMealSave').addEventListener('click', () => {
   setCustomMeals(currentDay, customs);
 
   document.getElementById('addMealModal').classList.remove('open');
-    renderTracker();
+  renderSlotSection();
+  renderTracker();
   renderWeeklyTracker();
   renderTabs();
 });
@@ -4810,142 +4811,6 @@ function renderWeeklyTracker() {
    MEAL SLOT SYSTEM
    ═══════════════════════════════════════════════════════ */
 
-const MEAL_SLOTS = [
-  {
-    id: 'wakeup',
-    emoji: '☀️',
-    name: 'Wake up',
-    time: '7–8am',
-    targetP: 27, targetCal: 200,
-    fixed: true,
-    meal: { name: 'Coffee + protein shake + electrolytes', cal: 200, p: 27, c: 8, f: 3, fib: 4,
-      desc: 'Black coffee · Slim milk (60ml / ~¼ cup) · Protein powder (1 scoop / ~30g) · Water (250ml) · Electrolyte tablet (1) · Chia seeds (5g) soaked in water' }
-  },
-  {
-    id: 'breakfast',
-    emoji: '🍳',
-    name: 'Breakfast',
-    time: '9–10am',
-    targetP: 28, targetCal: 380,
-    options: [
-      { name: 'Dosa (2) + omelette (2 eggs)',
-        qty: 'Dosa batter (80g) → 2 dosas (200g cooked) · Eggs (2 whole) · Onion (30g, chopped) · Tomato (20g, chopped) · Oil (½ tsp / 2ml) for omelette · Oil (½ tsp / 2ml) for dosas · Salt + pepper',
-        cal: 370, p: 28, c: 48, f: 12, fib: 2 },
-      { name: 'Dosa (2) + scrambled eggs (2)',
-        qty: 'Dosa batter (80g) → 2 dosas (200g cooked) · Eggs (2 whole) · Slim milk (1 tbsp / 15ml, for fluffier scramble) · Oil (½ tsp / 2ml) for eggs · Oil (½ tsp / 2ml) for dosas · Salt + pepper',
-        cal: 360, p: 27, c: 48, f: 11, fib: 2 },
-      { name: 'Dosa (2) + boiled eggs (2)',
-        qty: 'Dosa batter (80g) → 2 dosas (200g cooked) · Eggs (2 whole, hard boiled) · Oil (½ tsp / 2ml) for dosas · Salt + pepper on eggs',
-        cal: 345, p: 26, c: 48, f: 10, fib: 2 },
-      { name: 'Avocado toast + scrambled eggs (2)',
-        qty: 'Multigrain bread (1 slice / 40g) · Avocado (1 whole / 150g, mashed) · Eggs (2 whole) · Slim milk (1 tbsp / 15ml) · Oil (½ tsp / 2ml) · Chilli flakes · Lemon (squeeze) · Salt + pepper',
-        cal: 440, p: 22, c: 31, f: 28, fib: 13 },
-      { name: 'Tortilla egg wrap (3 eggs + cheese + veggies + corn + jalapeño)',
-        qty: 'Flour tortilla (1 large / 60g) · Eggs (3 whole) · Cheddar or processed cheese (20g / 1 slice) · Capsicum (30g, diced) · Onion (20g, diced) · Frozen corn (30g, microwaved) · Jalapeño or pickle (15g, sliced) · Oil (1 tsp / 4ml) · Salt + pepper',
-        cal: 380, p: 28, c: 32, f: 14, fib: 3 },
-      { name: 'Moong dal chilla (2) + paneer bhurji',
-        qty: 'Moong dal batter (140g) · Paneer (70g, crumbled) · Onion (40g, chopped) · Tomato (30g, chopped) · Capsicum (30g, chopped) · Oil (1 tsp / 4ml) for chillas · Oil (½ tsp / 2ml) for bhurji · Ginger (small piece) · Salt + cumin + turmeric',
-        cal: 430, p: 32, c: 31, f: 19, fib: 8 },
-      { name: 'Paratha (1) + paneer bhurji',
-        qty: 'Whole wheat flour (40g dry, for 1 paratha) · Ghee (½ tsp / 2g) for paratha · Paneer (70g, crumbled) · Onion (40g, chopped) · Tomato (30g, chopped) · Oil (½ tsp / 2ml) for bhurji · Salt + cumin + chilli',
-        cal: 380, p: 22, c: 28, f: 19, fib: 3 },
-      { name: 'Protein oats jar (overnight)',
-        qty: 'Rolled oats (40g dry) · Slim milk (150ml) · Protein powder (1 scoop / 30g) · Peanut butter natural (1 tsp / 8g) · Banana (½ / 50g, sliced) · Chia seeds (1 tsp / 5g) · Honey (½ tsp, optional)',
-        cal: 380, p: 30, c: 42, f: 10, fib: 5 },
-    ]
-  },
-  {
-    id: 'lunch',
-    emoji: '🍚',
-    name: 'Lunch',
-    time: '1–2pm',
-    targetP: 28, targetCal: 400,
-    options: [
-      { name: 'Chicken rice bowl + salad + pickle',
-        qty: 'Chicken breast (100g raw, weigh before cooking) · Jeera rice (60g cooked / ~25g dry rice) · Ghee (½ tsp / 2g) for rice · Cucumber (80g, diced) · Tomato (50g, diced) · Onion (30g, sliced) · Pickle (achaar, 1 tsp / 10g) · Oil (½ tsp / 2ml) for grilling chicken · Lemon + spices',
-        cal: 390, p: 30, c: 36, f: 9, fib: 4 },
-      { name: 'Rajma rice + raita + pickle',
-        qty: 'Rajma (120g cooked / ~45g dry, soaked overnight) · Rice (70g cooked / ~30g dry) · Ghee (1 tsp / 4g) · Cucumber raita: hung curd (80g) + cucumber (60g, grated) + jeera · Pickle (achaar, 1 tsp / 10g) · Onion + tomato for rajma gravy',
-        cal: 380, p: 17, c: 58, f: 8, fib: 10 },
-      { name: 'Kala chana chaat + paneer',
-        qty: 'Kala chana (100g cooked / ~40g dry, soaked overnight) · Paneer (60g, cubed) · Cucumber (60g, diced) · Tomato (50g, diced) · Onion (40g, diced) · Pomegranate (20g) · Pickle (1 tsp / 10g) · Lemon juice · Chaat masala + salt · Oil (½ tsp / 2ml) to pan-toss paneer',
-        cal: 410, p: 28, c: 36, f: 14, fib: 12 },
-      { name: 'Dal + roti (2) + salad',
-        qty: 'Yellow dal cooked (100g) · Roti (2, whole wheat flour 60g dry) · Ghee (½ tsp / 2g) on rotis · Cucumber (80g) · Tomato (50g) · Onion (30g) · Pickle (1 tsp / 10g) · Oil (½ tsp / 2ml) for dal tadka · Jeera + hing + turmeric',
-        cal: 420, p: 22, c: 55, f: 10, fib: 8 },
-      { name: 'Paneer tikka + salad + pickle',
-        qty: 'Paneer (100g, cubed) · Hung curd marinade (30g) · Capsicum (40g) · Onion (30g) · Tomato (30g) · Oil (½ tsp / 2ml) for grilling · Cucumber (80g) · Pickle (1 tsp / 10g) · Chilli + cumin + coriander + garam masala',
-        cal: 390, p: 28, c: 14, f: 24, fib: 4 },
-      { name: 'Chicken tikka + salad + pickle',
-        qty: 'Chicken breast (100g raw, weigh before cooking) · Hung curd marinade (30g) · Oil (½ tsp / 2ml) · Cucumber (80g) · Tomato (50g) · Onion (30g) · Pickle (1 tsp / 10g) · Lemon · Chilli + cumin + coriander',
-        cal: 360, p: 35, c: 14, f: 16, fib: 4 },
-      { name: '2 boiled eggs + dal + salad',
-        qty: 'Eggs (2, hard boiled) · Yellow dal cooked (100g) · Ghee (½ tsp / 2g) · Cucumber (80g) · Tomato (50g) · Onion (30g) · Pickle (1 tsp / 10g) · Lemon · Salt + pepper',
-        cal: 370, p: 28, c: 32, f: 14, fib: 6 },
-      { name: 'Moong dal chilla (2) + paneer',
-        qty: 'Moong dal batter (140g) · Paneer (80g, crumbled or cubed) · Oil (1 tsp / 4ml) for chillas · Onion (40g) · Capsicum (40g) · Oil (½ tsp / 2ml) for filling · Salt + spices · Pickle (1 tsp / 10g) on side',
-        cal: 430, p: 32, c: 33, f: 19, fib: 8 },
-    ]
-  },
-  {
-    id: 'snack',
-    emoji: '🥔',
-    name: 'Snack',
-    time: '4–5pm',
-    targetP: 12, targetCal: 175,
-    options: [
-      { name: 'Protein shake + banana',
-        qty: 'Protein powder (1 scoop / 30g) · Slim milk (150ml) · Banana (1 medium / 90g) · Mix and drink',
-        cal: 200, p: 26, c: 23, f: 2, fib: 2 },
-      { name: 'Aloo tikki (1) + hung curd',
-        qty: 'Aloo tikki (1 piece / 80g, air-fry or pan-fry) · Oil (½ tsp / 2ml) if pan-frying · Hung curd (80g) · Pickle (1 tsp / 10g) on side',
-        cal: 190, p: 9, c: 21, f: 7, fib: 2 },
-      { name: 'Hung curd + dates (2) + almonds (8)',
-        qty: 'Hung curd (100g) · Dates (2 whole / 30g, pitted) · Almonds (8 / 12g, soaked overnight ideally) · Honey (½ tsp, optional)',
-        cal: 195, p: 10, c: 22, f: 8, fib: 2 },
-      { name: 'Paneer cubes (60g) + cucumber',
-        qty: 'Paneer (60g, cubed) · Oil (½ tsp / 2ml) to pan-toss · Cucumber (100g, sliced) · Salt + chilli flakes + lemon',
-        cal: 175, p: 13, c: 5, f: 12, fib: 2 },
-      { name: 'Makhana (30g) + protein shake',
-        qty: 'Makhana fox nuts (30g, dry roasted with ½ tsp ghee + salt) · Ghee (½ tsp / 2g) · Protein powder (1 scoop / 30g) · Water (250ml)',
-        cal: 220, p: 26, c: 16, f: 3, fib: 1 },
-      { name: 'Aloo tikki chaat (full)',
-        qty: 'Aloo tikki (1 / 80g) · Oil (½ tsp / 2ml) if pan-frying · Kala chana topping (30g cooked) · Hung curd (40g) · Pickle (1 tsp / 10g) · Onion (20g, diced) · Pomegranate (15g) · Chaat masala + lemon',
-        cal: 240, p: 11, c: 36, f: 7, fib: 4 },
-    ]
-  },
-  {
-    id: 'dinner',
-    emoji: '🌙',
-    name: 'Dinner',
-    time: '7–9pm',
-    targetP: 30, targetCal: 450,
-    options: [
-      { name: 'Grilled chicken + sautéed veggies + roti',
-        qty: 'Chicken breast (100g raw, weigh before cooking) · Oil (1 tsp / 4ml) for grilling · Broccoli (80g) · Capsicum (40g) · Oil (½ tsp / 2ml) for sautéing veggies · Roti (1, whole wheat flour 30g dry) · Ghee (½ tsp / 2g) on roti · Salt + spices + lemon',
-        cal: 370, p: 28, c: 26, f: 10, fib: 5 },
-      { name: '3-egg omelette + dal + palak',
-        qty: 'Eggs (3 whole) · Oil (½ tsp / 2ml) for omelette · Onion (30g) · Tomato (20g) · Yellow dal cooked (60g) · Ghee (½ tsp / 2g) · Spinach/palak (80g, sautéed) · Oil (½ tsp / 2ml) · Salt + spices',
-        cal: 370, p: 28, c: 16, f: 18, fib: 5 },
-      { name: '3 scrambled eggs + dal + roti',
-        qty: 'Eggs (3 whole) · Slim milk (1 tbsp / 15ml) · Butter (½ tsp / 2g) for scramble · Yellow dal cooked (60g) · Roti (1, whole wheat flour 30g dry) · Ghee (½ tsp / 2g) on roti · Salt + pepper',
-        cal: 390, p: 28, c: 26, f: 14, fib: 4 },
-      { name: '3 boiled eggs + rajma + salad',
-        qty: 'Eggs (3 whole, hard boiled) · Rajma cooked (80g / ~30g dry) · Ghee (½ tsp / 2g) · Cucumber (80g) · Tomato (50g) · Onion (30g) · Pickle (1 tsp / 10g) · Lemon + spices',
-        cal: 370, p: 28, c: 22, f: 14, fib: 7 },
-      { name: 'Paneer tikka + grilled veggies',
-        qty: 'Paneer (80g, cubed) · Hung curd marinade (30g) · Oil (½ tsp / 2ml) · Capsicum (40g) · Broccoli (80g) · Oil (½ tsp / 2ml) · Chilli + cumin + garam masala',
-        cal: 340, p: 24, c: 12, f: 18, fib: 4 },
-      { name: 'Chicken rice bowl (light)',
-        qty: 'Chicken breast (100g raw, weigh before cooking) · Oil (½ tsp / 2ml) for grilling · Rice cooked (50g / ~20g dry) · Ghee (½ tsp / 2g) · Cucumber (60g) · Tomato (40g) · Pickle (1 tsp) · Lemon + salt + spices',
-        cal: 350, p: 26, c: 28, f: 6, fib: 3 },
-      { name: 'Moong dal chilla (2) + paneer + salad',
-        qty: 'Moong dal batter (100g) · Oil (½ tsp / 2ml) for chillas · Paneer (60g, cubed) · Cucumber (80g) · Tomato (50g) · Onion (30g) · Pickle (1 tsp) · Salt + spices',
-        cal: 360, p: 26, c: 24, f: 14, fib: 7 },
-    ]
-  }
-];
-
 // ── Slot log storage (by date key YYYY-MM-DD) ──
 function getSlotLogKey(dateStr) { return 'slots_' + dateStr; }
 function getSlotLog(dateStr) {
@@ -4964,7 +4829,6 @@ function getMonthKey() {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
 
-// Get all days in current month with slot logs
 function getMonthSlotData() {
   const now = new Date();
   const year = now.getFullYear();
@@ -4974,162 +4838,103 @@ function getMonthSlotData() {
   for (let d = 1; d <= daysInMonth; d++) {
     const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     const log = getSlotLog(ds);
-    const dayTotal = Object.values(log).reduce((sum, meal) => sum + (meal.cal || 0), 0);
+    const dayTotal = Object.values(log).reduce((sum, meals) => {
+      if (!Array.isArray(meals)) meals = [meals];
+      return sum + meals.reduce((s,m) => s + (m && m.cal ? m.cal : 0), 0);
+    }, 0);
     if (dayTotal > 0) { totalCal += dayTotal; totalDays++; }
   }
   const tdee = 2072;
-  const monthlyBudget = TARGETS.cal * daysInMonth;
+  const daysInMonthFull = daysInMonth;
   const monthlyBurn = tdee * totalDays;
   const deficit = monthlyBurn - totalCal;
-  return { totalCal, totalDays, daysInMonth, deficit, monthlyBudget };
+  return { totalCal, totalDays, daysInMonth: daysInMonthFull, deficit };
 }
 
-
-/* ═══════════════════════════════════════════════════════
-   PMS MEAL SLOTS
-   ═══════════════════════════════════════════════════════ */
-
-const PMS_MEAL_SLOTS = [
-  {
-    id: 'wakeup',
-    emoji: '☀️',
-    name: 'Wake up',
-    time: '7–8am',
-    targetP: 27, targetCal: 200,
-    fixed: true,
-    meal: { name: 'Coffee + protein shake + electrolytes', cal: 200, p: 27, c: 8, f: 3, fib: 4,
-      desc: 'Black coffee · Slim milk (60ml / ~¼ cup) · Protein powder (1 scoop / ~30g) · Water (250ml) · Electrolyte tablet (1) · Chia seeds (5g) soaked in water' }
-  },
-  {
-    id: 'breakfast',
-    emoji: '🍳',
-    name: 'Breakfast',
-    time: '9–10am',
-    targetP: 28, targetCal: 300,
-    options: [
-      { name: '2 boiled eggs + paneer cubes (60g)',
-        qty: 'Eggs (2, hard boiled) · Paneer (60g, cubed, pan-tossed) · Oil (½ tsp / 2ml) · Salt + chilli flakes + lemon',
-        cal: 285, p: 28, c: 2, f: 18, fib: 0 },
-      { name: '3 scrambled eggs + 1 slice toast',
-        qty: 'Eggs (3 whole) · Butter (½ tsp / 2g) · Slim milk (1 tbsp / 15ml) · Multigrain bread (1 slice / 40g) · Salt + pepper',
-        cal: 295, p: 24, c: 16, f: 14, fib: 2 },
-      { name: 'Moong dal chilla (1) + 2 boiled eggs',
-        qty: 'Moong dal batter (70g) · Oil (½ tsp / 2ml) · Eggs (2, hard boiled) · Salt + spices · Pickle (1 tsp)',
-        cal: 295, p: 26, c: 16, f: 12, fib: 4 },
-      { name: 'Hung curd bowl + banana + almonds',
-        qty: 'Hung curd (150g) · Banana (1 small / 70g) · Almonds (8 / 12g) · Honey (½ tsp, optional)',
-        cal: 295, p: 20, c: 28, f: 12, fib: 2 },
-      { name: 'Paneer bhurji (80g paneer) + 1 roti',
-        qty: 'Paneer (80g, crumbled) · Onion (40g) · Tomato (30g) · Oil (½ tsp / 2ml) · Roti (1, 30g dry) · Ghee (½ tsp / 2g) · Salt + spices',
-        cal: 310, p: 24, c: 24, f: 14, fib: 3 },
-      { name: 'Protein shake + banana + almonds',
-        qty: 'Protein powder (1 scoop / 30g) · Slim milk (150ml) · Banana (1 / 90g) · Almonds (6 / 9g)',
-        cal: 290, p: 30, c: 26, f: 6, fib: 2 },
-    ]
-  },
-  {
-    id: 'lunch',
-    emoji: '🍚',
-    name: 'Lunch',
-    time: '1–2pm',
-    targetP: 18, targetCal: 350,
-    options: [
-      { name: 'Rajma rice + raita + ghee',
-        qty: 'Rajma cooked (100g / ~38g dry) · Rice cooked (70g) · Ghee (1 tsp / 4g) · Hung curd raita (80g) · Pickle (1 tsp)',
-        cal: 360, p: 17, c: 54, f: 8, fib: 9 },
-      { name: 'Kala chana rice + raita + ghee',
-        qty: 'Kala chana cooked (100g / ~40g dry) · Rice cooked (70g) · Ghee (1 tsp / 4g) · Hung curd raita (70g) · Pickle (1 tsp)',
-        cal: 370, p: 18, c: 52, f: 8, fib: 11 },
-      { name: 'Dal + roti + salad',
-        qty: 'Yellow dal cooked (100g) · Roti (1, 30g dry) · Ghee (½ tsp / 2g) · Cucumber (80g) · Tomato (50g) · Pickle (1 tsp)',
-        cal: 340, p: 16, c: 42, f: 8, fib: 7 },
-      { name: 'Chole + roti + onion salad',
-        qty: 'Chole cooked (100g / ~38g dry) · Roti (1, 30g dry) · Ghee (½ tsp / 2g) · Onion (40g) · Cucumber (80g) · Lemon + spices',
-        cal: 360, p: 18, c: 48, f: 8, fib: 12 },
-      { name: 'Dal makhani + roti',
-        qty: 'Dal makhani cooked (100g) · Butter (½ tsp / 2g) · Roti (1, 30g dry) · Ghee (½ tsp / 2g) · Pickle (1 tsp)',
-        cal: 350, p: 16, c: 40, f: 12, fib: 9 },
-      { name: 'Paneer paratha + hung curd',
-        qty: 'Paratha (1, 40g dry flour + 50g paneer filling) · Ghee (½ tsp / 2g) · Hung curd (80g) · Pickle (1 tsp)',
-        cal: 370, p: 20, c: 32, f: 16, fib: 3 },
-    ]
-  },
-  {
-    id: 'junk',
-    emoji: '🍕',
-    name: 'Junk (skip if not craving)',
-    time: 'Anytime · PMS allowance',
-    targetP: 0, targetCal: 0,
-    options: [
-      { name: 'Not craving junk today — skip',           qty: 'No junk today. Your deficit will be lower which is great.', cal: 0, p: 0, c: 0, f: 0, fib: 0 },
-      { name: 'Pizza (2 slices)',                        qty: '2 regular slices from a medium pizza', cal: 480, p: 18, c: 54, f: 20, fib: 2 },
-      { name: 'Momos (8 piece plate)',                   qty: '8 veg or chicken momos with chilli sauce', cal: 320, p: 14, c: 42, f: 10, fib: 3 },
-      { name: 'Chips (1 packet, 50g)',                   qty: '1 regular packet Lays or similar (50g)', cal: 270, p: 3, c: 30, f: 15, fib: 1 },
-      { name: 'Ice cream (1 small cup)',                 qty: '1 small scoop (90g) any flavour', cal: 200, p: 4, c: 26, f: 9, fib: 0 },
-      { name: 'Chocolate bar (1)',                       qty: '1 regular bar (50g) milk chocolate', cal: 265, p: 4, c: 30, f: 15, fib: 1 },
-      { name: 'Burger (1 veg / chicken)',                qty: '1 regular burger — McD style', cal: 380, p: 14, c: 42, f: 18, fib: 2 },
-      { name: 'Maggi (1 pack)',                          qty: '1 pack (70g) with butter and egg', cal: 330, p: 12, c: 44, f: 12, fib: 2 },
-      { name: 'Samosa (2)',                              qty: '2 medium samosas with pickle', cal: 260, p: 5, c: 34, f: 12, fib: 3 },
-    ]
-  },
-  {
-    id: 'snack',
-    emoji: '🥔',
-    name: 'Snack',
-    time: '4–5pm',
-    targetP: 15, targetCal: 280,
-    options: [
-      { name: 'Aloo tikki chaat (full)',
-        qty: 'Aloo tikki (1 / 80g) · Oil (½ tsp / 2ml) · Kala chana (50g cooked) · Hung curd (60g) · Pickle (1 tsp) · Onion (20g) · Pomegranate (15g) · Chaat masala',
-        cal: 285, p: 12, c: 40, f: 7, fib: 5 },
-      { name: 'Banana + peanut butter + dark chocolate',
-        qty: 'Banana (1 medium / 90g) · Peanut butter natural (1.5 tbsp / 24g) · Dark chocolate 85% (2 squares / 14g)',
-        cal: 290, p: 8, c: 30, f: 18, fib: 4 },
-      { name: 'Protein shake + cocoa + banana + milk',
-        qty: 'Protein powder (1 scoop / 30g) · Unsweetened cocoa (1 tsp / 3g) · Banana (1 / 90g) · Slim milk (150ml)',
-        cal: 270, p: 30, c: 28, f: 4, fib: 2 },
-      { name: 'Aloo tikki + protein shake',
-        qty: 'Aloo tikki (1 / 80g) · Oil (½ tsp / 2ml) · Protein powder (1 scoop / 30g) · Water (250ml)',
-        cal: 250, p: 26, c: 18, f: 5, fib: 1 },
-      { name: 'Protein shake + dates + almonds',
-        qty: 'Protein powder (1 scoop / 30g) · Water (250ml) · Dates (3 / 45g) · Almonds (10 / 15g)',
-        cal: 280, p: 28, c: 28, f: 8, fib: 4 },
-    ]
-  },
-  {
-    id: 'dinner',
-    emoji: '🌙',
-    name: 'Dinner',
-    time: '7–9pm',
-    targetP: 28, targetCal: 430,
-    options: [
-      { name: '3-egg omelette + palak + roti (2)',
-        qty: 'Eggs (3 whole) · Oil (1 tsp / 4ml) · Spinach/palak (100g, sautéed) · Oil (½ tsp / 2ml) · Roti (2, 60g dry) · Ghee (1 tsp / 4g) · Salt + spices',
-        cal: 520, p: 30, c: 38, f: 22, fib: 6 },
-      { name: 'Egg bhurji roti wrap + onion + pickle',
-        qty: 'Eggs (3 whole) · Butter (1 tsp / 4g) · Onion (50g) · Tomato (40g) · Capsicum (30g) · Roti (2, 60g dry) · Ghee (1 tsp / 4g) · Pickle (1 tsp) · Spices',
-        cal: 530, p: 28, c: 44, f: 20, fib: 4 },
-      { name: 'Paneer tikka + sautéed veggies + dal + roti',
-        qty: 'Paneer (100g) · Hung curd marinade (30g) · Oil (½ tsp / 2ml) · Capsicum + broccoli (80g) · Oil (½ tsp / 2ml) · Dal cooked (80g) · Ghee (½ tsp / 2g) · Roti (1, 30g dry) · Spices',
-        cal: 530, p: 32, c: 36, f: 22, fib: 7 },
-      { name: 'Paneer paratha + egg bhurji + raita',
-        qty: 'Paneer paratha (1, 40g dry flour + 60g paneer filling) · Ghee (1 tsp / 4g) · Eggs (2, bhurji) · Butter (½ tsp / 2g) · Hung curd raita (80g) · Pickle (1 tsp)',
-        cal: 510, p: 30, c: 38, f: 24, fib: 3 },
-      { name: 'Moong dal chilla (2) + paneer + roti',
-        qty: 'Moong dal batter (140g) · Oil (1 tsp / 4ml) · Paneer (80g) · Roti (1, 30g dry) · Ghee (½ tsp / 2g) · Pickle (1 tsp) · Salt + spices',
-        cal: 520, p: 32, c: 46, f: 18, fib: 8 },
-    ]
-  },
-];
-
-
-// ── Week navigator state ──
 let currentViewWeek = getCurrentWeekOfMonth();
 
 function getCurrentWeekOfMonth() {
   const now = new Date();
   return Math.ceil(now.getDate() / 7);
 }
+
+const INGREDIENTS = [
+  // id, name, unit, cal, p, c, f, fib, ask_qty
+  { id:'dosa',        name:'Dosa',                      unit:'100g',      cal:130, p:3,  c:26, f:1,  fib:1, ask_qty:false },
+  { id:'chilla',      name:'Moong dal chilla',          unit:'100g',      cal:150, p:9,  c:20, f:3,  fib:4, ask_qty:false },
+  { id:'egg_boiled',  name:'Boiled egg',                unit:'per egg',   cal:70,  p:6,  c:0,  f:5,  fib:0, ask_qty:true  },
+  { id:'egg_scram',   name:'Scrambled egg / omelette',  unit:'per egg',   cal:70,  p:6,  c:1,  f:5,  fib:0, ask_qty:true  },
+  { id:'oil',         name:'Cooking oil / ghee / butter',unit:'per tsp',  cal:40,  p:0,  c:0,  f:5,  fib:0, ask_qty:true  },
+  { id:'avocado',     name:'Avocado',                   unit:'1 whole',   cal:234, p:3,  c:12, f:21, fib:10,ask_qty:false },
+  { id:'toast',       name:'Multigrain toast',          unit:'per slice', cal:80,  p:4,  c:14, f:1,  fib:2, ask_qty:true  },
+  { id:'tortilla',    name:'Tortilla wrap (flour)',     unit:'1 large',   cal:180, p:5,  c:30, f:4,  fib:2, ask_qty:false },
+  { id:'roti',        name:'Roti (1 standard)',         unit:'~35g dough',cal:110, p:4,  c:22, f:1,  fib:2, ask_qty:true  },
+  { id:'rice',        name:'Rice (cooked)',             unit:'100g',      cal:130, p:3,  c:28, f:0,  fib:0, ask_qty:false },
+  { id:'dal',         name:'Dal (cooked)',              unit:'200g',      cal:190, p:11, c:28, f:4,  fib:8, ask_qty:false },
+  { id:'chicken',     name:'Chicken breast (grilled)',  unit:'100g raw',  cal:120, p:23, c:0,  f:2,  fib:0, ask_qty:false },
+  { id:'paneer',      name:'Paneer',                   unit:'100g',      cal:265, p:18, c:4,  f:20, fib:0, ask_qty:false },
+  { id:'salad',       name:'Salad (cucumber + tomato)', unit:'1 of each', cal:40,  p:1,  c:8,  f:0,  fib:3, ask_qty:false },
+  { id:'tikki',       name:'Aloo tikki',               unit:'100g',      cal:190, p:4,  c:28, f:7,  fib:3, ask_qty:false },
+  { id:'chana',       name:'Kala chana (cooked)',       unit:'100g',      cal:165, p:9,  c:27, f:3,  fib:8, ask_qty:false },
+  { id:'hung_curd',   name:'Hung curd',                unit:'100g',      cal:90,  p:8,  c:4,  f:4,  fib:0, ask_qty:false },
+];
+
+const SNACK_INGREDIENTS = [
+  { id:'shake',       name:'Protein shake',     unit:'1 scoop + milk', cal:170, p:26, c:8,  f:3,  fib:0, ask_qty:false },
+  { id:'hung_curd_s', name:'Hung curd',         unit:'80g',    cal:70,  p:6,  c:3,  f:3,  fib:0, ask_qty:false },
+  { id:'veg_sticks',  name:'Cucumber / carrot / tomato sticks', unit:'1 cup', cal:35, p:1, c:7, f:0, fib:3, ask_qty:false },
+  { id:'fruit',       name:'Fruit (banana / apple / orange)', unit:'1 piece', cal:80, p:1, c:20, f:0, fib:3, ask_qty:false },
+  { id:'dates',       name:'Dates',             unit:'per date', cal:23, p:0, c:6,  f:0,  fib:1, ask_qty:true  },
+  { id:'almonds',     name:'Almonds',           unit:'per 10g', cal:58, p:2,  c:2,  f:5,  fib:1, ask_qty:true  },
+  { id:'makhana',     name:'Makhana (roasted)', unit:'per 10g', cal:35, p:1,  c:7,  f:0,  fib:0, ask_qty:true  },
+  { id:'aloo_tikki_s',name:'Aloo tikki',        unit:'100g',    cal:190, p:4, c:28, f:7,  fib:3, ask_qty:false },
+  { id:'peanut_butter',name:'Peanut butter',    unit:'per tsp (8g)', cal:48, p:2, c:2, f:4, fib:0, ask_qty:true },
+];
+
+// Universal slot structure — all slots use INGREDIENTS, snack uses SNACK_INGREDIENTS
+const MEAL_SLOTS = [
+  {
+    id: 'wakeup', emoji: '☀️', name: 'Wake up', time: '7–8am',
+    targetP: 27, targetCal: 200, fixed: true,
+    meal: { name: 'Coffee + protein shake + electrolytes', cal: 200, p: 27, c: 8, f: 3, fib: 4,
+      desc: 'Black coffee · Slim milk (60ml / ~¼ cup) · Protein powder (1 scoop / ~30g) · Water (250ml) · Electrolyte tablet (1) · Chia seeds (5g) soaked in water' }
+  },
+  { id:'breakfast', emoji:'🍳', name:'Breakfast', time:'9–10am', targetP:28, targetCal:380, ingredientList:'main' },
+  { id:'lunch',     emoji:'🍚', name:'Lunch',     time:'1–2pm',  targetP:28, targetCal:400, ingredientList:'main' },
+  { id:'snack',     emoji:'🥔', name:'Snack',     time:'4–5pm',  targetP:12, targetCal:200, ingredientList:'snack' },
+  { id:'dinner',    emoji:'🌙', name:'Dinner',    time:'7–9pm',  targetP:30, targetCal:450, ingredientList:'main' },
+];
+
+
+const PMS_MEAL_SLOTS = [
+  {
+    id: 'wakeup', emoji: '☀️', name: 'Wake up', time: '7–8am',
+    targetP: 27, targetCal: 200, fixed: true,
+    meal: { name: 'Coffee + protein shake + electrolytes', cal: 200, p: 27, c: 8, f: 3, fib: 4,
+      desc: 'Black coffee · Slim milk (60ml / ~¼ cup) · Protein powder (1 scoop / ~30g) · Water (250ml) · Electrolyte tablet (1) · Chia seeds (5g) soaked in water' }
+  },
+  { id:'breakfast', emoji:'🍳', name:'Breakfast', time:'9–10am', targetP:28, targetCal:300, ingredientList:'main' },
+  { id:'lunch',     emoji:'🍕', name:'Junk / Lunch', time:'1–3pm', targetP:0, targetCal:400, ingredientList:'junk' },
+  { id:'snack',     emoji:'🥔', name:'Snack',     time:'4–5pm',  targetP:15, targetCal:280, ingredientList:'snack' },
+  { id:'dinner',    emoji:'🌙', name:'Dinner',    time:'7–9pm',  targetP:28, targetCal:520, ingredientList:'main' },
+];
+
+const JUNK_OPTIONS = [
+  { name:'Not craving junk — skip',              qty:'No junk today.',          cal:0,   p:0,  c:0,  f:0,  fib:0 },
+  { name:'Pizza (2 slices)',                     qty:'2 regular slices',        cal:480, p:18, c:54, f:20, fib:2 },
+  { name:'Momos (8 piece plate)',                qty:'8 veg/chicken momos',     cal:320, p:14, c:42, f:10, fib:3 },
+  { name:'Chips (1 packet, 50g)',                qty:'1 packet Lays or similar',cal:270, p:3,  c:30, f:15, fib:1 },
+  { name:'Ice cream (1 small cup)',              qty:'1 scoop (90g)',           cal:200, p:4,  c:26, f:9,  fib:0 },
+  { name:'Chocolate bar (1)',                    qty:'1 bar (50g)',             cal:265, p:4,  c:30, f:15, fib:1 },
+  { name:'Burger (veg / chicken)',               qty:'1 regular burger',        cal:380, p:14, c:42, f:18, fib:2 },
+  { name:'Maggi (1 pack)',                       qty:'1 pack (70g) with butter',cal:330, p:12, c:44, f:12, fib:2 },
+  { name:'Samosa (2)',                           qty:'2 medium with pickle',    cal:260, p:5,  c:34, f:12, fib:3 },
+];
+
+
+
+
+// ── Week navigator state ──
 
 function getWeekDates(weekNum, year, month) {
   // Returns array of date strings for that week of the month
@@ -5221,7 +5026,7 @@ function renderSlotSection() {
       <div style="display:flex;align-items:center;gap:8px;padding:6px 14px;border-top:1px solid var(--border-tertiary)">
         <div style="flex:1">
           <div style="font-size:13px;font-weight:500">${m.name}</div>
-          <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;line-height:1.6">${m.qty || ''}</div>
+          ${m.qty ? `<div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;line-height:1.6">${m.qty}</div>` : ''}
         </div>
         <div style="text-align:right;flex-shrink:0">
           <span style="font-size:12px;font-weight:600;color:var(--success)">${m.cal} cal</span><br>
@@ -5231,8 +5036,19 @@ function renderSlotSection() {
           style="background:none;border:none;font-size:16px;cursor:pointer;color:var(--text-tertiary);padding:4px;flex-shrink:0">✕</button>
       </div>`).join('');
 
-    const optionsHtml = `<option value="">+ Add a meal to ${slot.name.toLowerCase()}...</option>` +
-      slot.options.map((o,i) => `<option value="${i}">${o.name} — ${o.cal} cal</option>`).join('');
+    // Build dropdown from ingredients
+    const ingList = slot.ingredientList === 'snack' ? SNACK_INGREDIENTS
+                  : slot.ingredientList === 'junk'  ? null
+                  : INGREDIENTS;
+
+    let optionsHtml;
+    if (slot.ingredientList === 'junk') {
+      optionsHtml = `<option value="">+ Add junk or skip...</option>` +
+        JUNK_OPTIONS.map((o,i) => `<option value="j${i}">${o.name}${o.cal > 0 ? ' — ' + o.cal + ' cal' : ''}</option>`).join('');
+    } else {
+      optionsHtml = `<option value="">+ Add ingredient to ${slot.name.toLowerCase()}...</option>` +
+        ingList.map((ing,i) => `<option value="i${i}">${ing.name} (${ing.unit}) — ${ing.cal} cal · ${ing.p}g P</option>`).join('');
+    }
 
     const headerMacros = loggedMeals.length > 0 ? `
       <div class="slot-macros-row">
@@ -5257,7 +5073,7 @@ function renderSlotSection() {
         ${headerMacros}
         ${loggedHtml}
         <div style="padding:0 14px 12px">
-          <select class="slot-select" onchange="addSlotMeal('${slot.id}', this.value, '${ds}'); this.value=''">
+          <select class="slot-select" onchange="promptIngredientQty('${slot.id}', this.value, '${ds}'); this.value=''">
             ${optionsHtml}
           </select>
         </div>
@@ -5314,20 +5130,103 @@ function renderSlotSection() {
   el.innerHTML = `<div class="slot-section">${slots}${customCard}${totalBar}</div>`;
 }
 
-function addSlotMeal(slotId, optionIdx, dateStr) {
-  if (optionIdx === '') return;
-  const allS = isPMSMode() ? PMS_MEAL_SLOTS : MEAL_SLOTS;
-  const slot = allS.find(s => s.id === slotId);
-  if (!slot || !slot.options) return;
-  const log = getSlotLog(dateStr);
-  if (!Array.isArray(log[slotId])) log[slotId] = log[slotId] ? [log[slotId]] : [];
-  log[slotId].push(slot.options[parseInt(optionIdx)]);
-  setSlotLog(dateStr, log);
+function toggleWakeup(checked, dateStr) {
+  localStorage.setItem('wakeup_checked_' + dateStr, checked ? 'true' : 'false');
   renderSlotSection();
   renderTracker();
   renderWeeklyTracker();
   renderMonthlyDeficit();
 }
+
+
+function promptIngredientQty(slotId, val, dateStr) {
+  if (!val) return;
+
+  // Junk option
+  if (val.startsWith('j')) {
+    const junk = JUNK_OPTIONS[parseInt(val.slice(1))];
+    if (!junk) return;
+    if (junk.cal === 0) { // skip
+      renderSlotSection(); return;
+    }
+    const log = getSlotLog(dateStr);
+    if (!Array.isArray(log[slotId])) log[slotId] = [];
+    log[slotId].push({ name: junk.name, qty: junk.qty, cal: junk.cal, p: junk.p, c: junk.c, f: junk.f, fib: junk.fib });
+    setSlotLog(dateStr, log);
+    renderSlotSection(); renderTracker(); renderWeeklyTracker(); renderMonthlyDeficit();
+    return;
+  }
+
+  // Ingredient
+  const ing = INGREDIENTS.concat(SNACK_INGREDIENTS)[parseInt(val.slice(1))];
+  if (!ing) return;
+
+  if (!ing.ask_qty) {
+    // Fixed quantity — add directly
+    const log = getSlotLog(dateStr);
+    if (!Array.isArray(log[slotId])) log[slotId] = [];
+    log[slotId].push({ name: ing.name, qty: ing.unit, cal: ing.cal, p: ing.p, c: ing.c, f: ing.f, fib: ing.fib });
+    setSlotLog(dateStr, log);
+    renderSlotSection(); renderTracker(); renderWeeklyTracker(); renderMonthlyDeficit();
+    return;
+  }
+
+  // Ask quantity — show popup
+  const overlay = document.createElement('div');
+  overlay.className = 'talk-popup-overlay';
+  overlay.id = 'ingQtyOverlay';
+
+  // Build qty options based on ingredient type
+  let qtyOpts = '';
+  if (ing.unit === 'per egg' || ing.unit.includes('per ')) {
+    qtyOpts = [1,2,3,4].map(n =>
+      `<option value="${n}">${n} × ${ing.name} — ${ing.cal * n} cal · ${ing.p * n}g P</option>`
+    ).join('');
+  } else if (ing.unit === 'per slice') {
+    qtyOpts = [1,2,3].map(n =>
+      `<option value="${n}">${n} slice${n>1?'s':''} — ${ing.cal * n} cal · ${ing.p * n}g P</option>`
+    ).join('');
+  } else {
+    qtyOpts = [1,2,3].map(n =>
+      `<option value="${n}">${n} × (${ing.unit}) — ${ing.cal * n} cal · ${ing.p * n}g P</option>`
+    ).join('');
+  }
+
+  overlay.innerHTML = `
+    <div class="talk-popup">
+      <div class="talk-popup-handle"></div>
+      <div class="talk-popup-title">${ing.name}</div>
+      <div class="talk-popup-sub" style="margin-bottom:14px">How many?</div>
+      <select id="ingQtySelect" style="width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--border-secondary);background:var(--bg-secondary);font-size:14px;font-family:inherit;margin-bottom:14px">
+        ${qtyOpts}
+      </select>
+      <button class="talk-open-claude" onclick="confirmIngredientAdd('${slotId}', '${val}', '${dateStr}')">Add →</button>
+      <button class="talk-cancel" onclick="document.getElementById('ingQtyOverlay').remove()">Cancel</button>
+    </div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+function confirmIngredientAdd(slotId, val, dateStr) {
+  const allIng = INGREDIENTS.concat(SNACK_INGREDIENTS);
+  const ing = allIng[parseInt(val.slice(1))];
+  if (!ing) return;
+  const qty = parseInt(document.getElementById('ingQtySelect').value) || 1;
+  const meal = {
+    name: qty === 1 ? ing.name : `${qty}× ${ing.name}`,
+    qty: `${qty} × ${ing.unit}`,
+    cal: ing.cal * qty, p: ing.p * qty, c: ing.c * qty, f: ing.f * qty, fib: ing.fib * qty
+  };
+  const log = getSlotLog(dateStr);
+  if (!Array.isArray(log[slotId])) log[slotId] = log[slotId] ? [log[slotId]] : [];
+  log[slotId].push(meal);
+  setSlotLog(dateStr, log);
+  document.getElementById('ingQtyOverlay').remove();
+  renderSlotSection(); renderTracker(); renderWeeklyTracker(); renderMonthlyDeficit();
+}
+
+
+
 
 function removeSlotMeal(slotId, idx, dateStr) {
   const log = getSlotLog(dateStr);
@@ -5481,7 +5380,11 @@ function renderWeeklyTracker() {
         <span class="weekly-stat-val">${weeklyDeficit > 0 ? fmt(weeklyDeficit) : '−'+fmt(Math.abs(weeklyDeficit))}</span>
         <span class="weekly-stat-sub">${deficitLabel}</span>
       </div>
-    </div>`;
+    </div>
+    <button onclick="resetWeek(${currentViewWeek})"
+      style="width:100%;margin-top:8px;padding:9px;border-radius:10px;border:1px solid var(--border-secondary);background:none;font-size:12px;color:var(--text-tertiary);font-family:inherit;cursor:pointer">
+      🔄 Reset Week ${currentViewWeek} meals
+    </button>`;
 }
 
 function changeWeek(dir) {
@@ -5489,6 +5392,34 @@ function changeWeek(dir) {
   const maxWeek = Math.ceil(new Date(now.getFullYear(), now.getMonth()+1, 0).getDate() / 7);
   currentViewWeek = Math.max(1, Math.min(maxWeek, currentViewWeek + dir));
   renderWeeklyTracker();
+}
+
+function resetWeek(weekNum) {
+  const overlay = document.createElement('div');
+  overlay.className = 'talk-popup-overlay';
+  overlay.innerHTML = `
+    <div class="talk-popup">
+      <div class="talk-popup-handle"></div>
+      <div class="talk-popup-title">Reset Week ${weekNum}?</div>
+      <div class="talk-popup-sub">This will clear all meal logs for every day in Week ${weekNum}. Cannot be undone.</div>
+      <button class="talk-open-claude" style="background:var(--danger,#e53e3e)" onclick="confirmResetWeek(${weekNum});this.closest('.talk-popup-overlay').remove()">Yes, reset week ${weekNum}</button>
+      <button class="talk-cancel" onclick="this.closest('.talk-popup-overlay').remove()">Cancel</button>
+    </div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+function confirmResetWeek(weekNum) {
+  const now = new Date();
+  const dates = getWeekDates(weekNum, now.getFullYear(), now.getMonth());
+  dates.forEach(ds => {
+    localStorage.removeItem(getSlotLogKey(ds));
+    localStorage.removeItem('wakeup_checked_' + ds);
+  });
+  renderSlotSection();
+  renderWeeklyTracker();
+  renderMonthlyDeficit();
+  renderTracker();
 }
 
 
