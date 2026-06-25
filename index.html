@@ -4860,11 +4860,10 @@ function getCurrentWeekOfMonth() {
 
 const INGREDIENTS = [
   // id, name, unit, cal, p, c, f, fib, ask_qty
-  { id:'dosa',        name:'Dosa',                      unit:'100g',      cal:130, p:3,  c:26, f:1,  fib:1, ask_qty:false },
-  { id:'chilla',      name:'Moong dal chilla',          unit:'100g',      cal:150, p:9,  c:20, f:3,  fib:4, ask_qty:false },
+  { id:'dosa',        name:'Dosa (incl. oil)',           unit:'100g',      cal:150, p:3,  c:26, f:3,  fib:1, ask_qty:false },
+  { id:'chilla',      name:'Moong dal chilla (incl. oil)', unit:'100g',   cal:170, p:9,  c:20, f:5,  fib:4, ask_qty:false },
   { id:'egg_boiled',  name:'Boiled egg',                unit:'per egg',   cal:70,  p:6,  c:0,  f:5,  fib:0, ask_qty:true  },
-  { id:'egg_scram',   name:'Scrambled egg / omelette',  unit:'per egg',   cal:70,  p:6,  c:1,  f:5,  fib:0, ask_qty:true  },
-  { id:'oil',         name:'Cooking oil / ghee / butter',unit:'per tsp',  cal:40,  p:0,  c:0,  f:5,  fib:0, ask_qty:true  },
+  { id:'egg_scram',   name:'Scrambled egg / omelette (incl. oil)', unit:'per egg', cal:90, p:6, c:1, f:7, fib:0, ask_qty:true },
   { id:'avocado',     name:'Avocado',                   unit:'1 whole',   cal:234, p:3,  c:12, f:21, fib:10,ask_qty:false },
   { id:'toast',       name:'Multigrain toast',          unit:'per slice', cal:80,  p:4,  c:14, f:1,  fib:2, ask_qty:true  },
   { id:'tortilla',    name:'Tortilla wrap (flour)',     unit:'1 large',   cal:180, p:5,  c:30, f:4,  fib:2, ask_qty:false },
@@ -4877,6 +4876,8 @@ const INGREDIENTS = [
   { id:'tikki',       name:'Aloo tikki',               unit:'100g',      cal:190, p:4,  c:28, f:7,  fib:3, ask_qty:false },
   { id:'chana',       name:'Kala chana (cooked)',       unit:'100g',      cal:165, p:9,  c:27, f:3,  fib:8, ask_qty:false },
   { id:'hung_curd',   name:'Hung curd',                unit:'100g',      cal:90,  p:8,  c:4,  f:4,  fib:0, ask_qty:false },
+  { id:'skyr_bowl',   name:'Skyr dessert bowl 🍫',     unit:'1 bowl',    cal:304, p:19, c:23, f:16, fib:4, ask_qty:false,
+    qty:'Skyr (100g) · Blueberries or fruit (50g) · Pumpkin seeds (10g) · MyFitness choco crunchy PB (1 tbsp / 15g) · Cocoa powder (1 tsp / 3g) · Amul 70% dark chocolate (2 cubes / 10g) · Cinnamon powder (pinch)' },
 ];
 
 const SNACK_INGREDIENTS = [
@@ -4889,6 +4890,8 @@ const SNACK_INGREDIENTS = [
   { id:'makhana',     name:'Makhana (roasted)', unit:'per 10g', cal:35, p:1,  c:7,  f:0,  fib:0, ask_qty:true  },
   { id:'aloo_tikki_s',name:'Aloo tikki',        unit:'100g',    cal:190, p:4, c:28, f:7,  fib:3, ask_qty:false },
   { id:'peanut_butter',name:'Peanut butter',    unit:'per tsp (8g)', cal:48, p:2, c:2, f:4, fib:0, ask_qty:true },
+  { id:'skyr_bowl_s', name:'Skyr dessert bowl 🍫', unit:'1 bowl',   cal:304, p:19, c:23, f:16, fib:4, ask_qty:false,
+    qty:'Skyr (100g) · Blueberries or fruit (50g) · Pumpkin seeds (10g) · MyFitness choco crunchy PB (1 tbsp / 15g) · Cocoa powder (1 tsp / 3g) · Amul 70% dark chocolate (2 cubes / 10g) · Cinnamon powder (pinch)' },
 ];
 
 // Universal slot structure — all slots use INGREDIENTS, snack uses SNACK_INGREDIENTS
@@ -5162,10 +5165,10 @@ function promptIngredientQty(slotId, val, dateStr) {
   if (!ing) return;
 
   if (!ing.ask_qty) {
-    // Fixed quantity — add directly
+    // Fixed quantity — add directly with qty description if available
     const log = getSlotLog(dateStr);
     if (!Array.isArray(log[slotId])) log[slotId] = [];
-    log[slotId].push({ name: ing.name, qty: ing.unit, cal: ing.cal, p: ing.p, c: ing.c, f: ing.f, fib: ing.fib });
+    log[slotId].push({ name: ing.name, qty: ing.qty || ing.unit, cal: ing.cal, p: ing.p, c: ing.c, f: ing.f, fib: ing.fib });
     setSlotLog(dateStr, log);
     renderSlotSection(); renderTracker(); renderWeeklyTracker(); renderMonthlyDeficit();
     return;
